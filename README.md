@@ -76,6 +76,18 @@ odsl.setStage('dev')          # or 'local' for http://localhost:7071
 odsl.loginWithSecret(tenant_id, client_id, secret)
 ```
 
+### Using an internal proxy/gateway
+
+If your organization restricts direct outbound access to external APIs, point the SDK at your internal gateway's URL instead -- as long as it forwards requests on to the real ODSL API and returns the response unchanged, every other method works exactly as it would talking to `api.opendatadsl.com` directly:
+
+```python
+odsl = sdk.ODSL()
+odsl.setProxyUrl('https://odsl-gateway.internal.example.com/api/')
+odsl.loginWithSecret(tenant_id, client_id, secret)
+```
+
+`setProxyUrl` overwrites the same `url` that `setStage` sets, so whichever you call last wins -- call it after `setStage` (or instead of it, if your gateway already decides which environment to forward to) rather than before.
+
 ### Finding master data
 
 ```python

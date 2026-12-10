@@ -31,6 +31,11 @@ class ODSL:
     ``loginWithSecret``, ``loginWithAPIKey``, or ``loginWithToken``. Each of
     those methods sets ``self.credentials`` to the HTTP ``Authorization``
     header to send with subsequent requests.
+
+    ``url`` defaults to the production API, is changed by environment with
+    `setStage`, or overridden entirely with `setProxyUrl` if your requests
+    need to go through an internal gateway instead of reaching ODSL
+    directly.
     """
 
     url = 'https://api.opendatadsl.com/api/'
@@ -125,6 +130,37 @@ class ODSL:
             self.url = 'http://localhost:7071/api/'
         if stage == 'prod':
             self.url = 'https://api.opendatadsl.com/api/'
+
+    def setProxyUrl(self, url):
+        """Point this client at a proxy/gateway URL instead of talking to ODSL directly.
+
+        Some organizations restrict their users' direct access to
+        external APIs and require traffic to go through an internal
+        gateway instead. Use this to point the SDK at that gateway's URL
+        -- it should forward whatever it receives on to the real ODSL API
+        (whichever environment `setStage` would otherwise have pointed
+        at) and return the response unchanged, since every other method
+        on this class builds its request URL as ``self.url + service``
+        and beyond, exactly as it would against ``api.opendatadsl.com``
+        directly.
+
+        This simply overwrites ``self.url``, the same attribute
+        `setStage` sets -- whichever of the two you call last wins, so
+        call this *after* `setStage` (or instead of it, if your gateway
+        already determines which environment it forwards to) rather than
+        before it.
+
+        Args:
+            url: The base URL of your proxy/gateway, e.g.
+                ``'https://odsl-gateway.internal.example.com/api/'``. A
+                trailing ``'/'`` is added automatically if missing --
+                every request is built by appending the service name
+                (and more) directly onto this string, the same as the
+                URLs `setStage` sets, all of which end in ``/``.
+        """
+        if not url.endswith('/'):
+            url = url + '/'
+        self.url = url
 
     def get(self, service, source, id, params=None):
         """Retrieve a single record by id.
